@@ -5,6 +5,8 @@ Answers "which dev server is on 5173?" without leaving the keyboard.
 
 ![kind: overlay](https://img.shields.io/badge/kind-overlay-blue)
 
+![Portboard overlay](preview.png)
+
 ## Keys
 
 | Key | Action |
