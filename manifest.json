@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "id": "svighnesh.portboard",
+  "name": "Portboard",
+  "version": "1.0.0",
+  "author": "SVIGHNESH",
+  "description": "Summonable panel of listening localhost ports with owning process and cwd. Enter opens the URL, Ctrl+K kills.",
+  "kinds": ["overlay"],
+  "entryPoints": {
+    "overlay": "Portboard.qml"
+  }
+}

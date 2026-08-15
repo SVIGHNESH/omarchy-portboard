@@ -1,0 +1,60 @@
+#!/bin/bash
+#
+# Portboard - summonable panel of all listening localhost TCP ports.
+#
+#   type    filter the list (e.g. "3000" or "node")
+#   enter   open http://localhost:<port> in the browser
+#   ctrl-k  kill the owning process (then refresh)
+#   ctrl-r  refresh the list
+#   esc     close
+#
+# `portboard --list` prints the raw table (used by fzf reload bindings).
+
+set -o pipefail
+
+list_ports() {
+  printf 'PORT\tPROCESS\tPID\tCWD\n'
+  ss -Htlnp 2>/dev/null | while read -r _ _ _ local _ users _; do
+    addr="${local%:*}"
+    port="${local##*:}"
+    case "$addr" in
+      127.* | 0.0.0.0 | '*' | '[::]' | '[::1]') ;;
+      *) continue ;;
+    esac
+
+    pid="" name=""
+    if [[ $users =~ \(\"([^\"]+)\",pid=([0-9]+) ]]; then
+      name="${BASH_REMATCH[1]}"
+      pid="${BASH_REMATCH[2]}"
+    fi
+
+    cwd="-"
+    if [[ -n $pid ]]; then
+      cwd=$(readlink "/proc/$pid/cwd" 2>/dev/null || echo "-")
+    else
+      name="?" pid="?"
+    fi
+
+    printf '%s\t%s\t%s\t%s\n' "$port" "$name" "$pid" "$cwd"
+  done | sort -un -t$'\t' -k1,1
+}
+
+if [[ ${1:-} == --list ]]; then
+  list_ports
+  exit 0
+fi
+
+self=$(readlink -f "$0")
+
+"$self" --list | fzf \
+  --no-multi \
+  --layout=reverse \
+  --header-lines=1 \
+  --info=hidden \
+  --prompt='ports > ' \
+  --delimiter=$'\t' \
+  --tabstop=12 \
+  --header $'type to filter · enter open · ctrl-k kill · ctrl-r refresh · esc quit' \
+  --bind "enter:execute-silent(setsid xdg-open http://localhost:{1} >/dev/null 2>&1 &)+abort" \
+  --bind "ctrl-k:execute-silent(kill {3} 2>/dev/null; sleep 0.3)+reload($self --list)" \
+  --bind "ctrl-r:reload($self --list)"
